@@ -56,6 +56,7 @@ h2 { font: 600 var(--fs-title)/1.25 var(--display); letter-spacing: -0.02em; col
 }
 .wordmark { font: 700 var(--fs-wordmark)/1.1 var(--display); letter-spacing: -0.035em; color: var(--ink); }
 .wordmark__b { font-weight: 300; color: var(--brand); }
+.scenario { margin-top: 4px; font-size: var(--fs-meta); color: var(--body); }
 .tagline { margin-top: 2px; }
 .tagline a { color: var(--brand); }
 .masthead__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

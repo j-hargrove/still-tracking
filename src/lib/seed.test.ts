@@ -16,6 +16,7 @@ describe("seed data", () => {
       expect(r.proxyScore).toBeGreaterThanOrEqual(0);
       expect(r.proxyScore).toBeLessThanOrEqual(100);
       expect(r.output.length).toBeGreaterThan(10);
+      expect(r.question?.length).toBeGreaterThan(10);
     }
   });
 

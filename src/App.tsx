@@ -72,6 +72,7 @@ export default function App() {
             </span>
             <div>
               <h1 className="wordmark"><span className="wordmark__a">Still</span> <span className="wordmark__b">Tracking?</span></h1>
+              <p className="scenario">Lumen Support: is our bot's quality score still telling the truth?</p>
               <p className="tagline label">
                 HLL tools · <a href={DRIFT_DETECTOR_URL}>Drift Detector</a>
               </p>

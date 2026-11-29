@@ -4,7 +4,11 @@
 
 *Measure what you can. Check it still tracks. Keep judgment for the rest.*
 
-An automated metric is only useful while it moves with the thing it stands for. Once a system is tuned against it, the metric can keep climbing while the real quality stalls: the measure has become the target (Goodhart's law). Still Tracking? is a small Human Legibility Layer for that failure. It keeps the cheap metric (here an "Eval pass score" on support replies), has people blind-rate a sample of the same outputs, and watches whether the two still move together. While they do, trust the metric. When they come apart, the banner says so and the chart shades where. People's written notes are kept beside the numbers in "What the metric can't see", never scored or averaged, because they hold the part of quality the metric was never going to capture.
+An automated metric is only useful while it moves with the thing it stands for. Once a system is tuned against it, the metric can keep climbing while the real quality stalls: the measure has become the target (Goodhart's law). Still Tracking? is a small Human Legibility Layer for that failure.
+
+**The scenario:** Lumen, a consumer home-networking company that sells a home Wi-Fi router, answers customers with a support bot. Its QA lead wants to know: is our bot's quality score still telling the truth? Both datasets are Lumen support conversations, a customer question and the bot's reply.
+
+The app keeps the cheap metric (in the demo an "Eval pass score" on the bot's replies), has people blind-rate a sample of the same outputs, and watches whether the two still move together. While they do, trust the metric. When they come apart, the banner says so and the chart shades where. People's written notes are kept beside the numbers in "What the metric can't see", never scored or averaged, because they hold the part of quality the metric was never going to capture.
 
 ## Run it
 
@@ -20,7 +24,7 @@ Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in 
 
 ## The demo data
 
-100 fake support replies (`src/lib/seed.ts`, deterministic). In runs 1–55 one underlying quality drives both the proxy score and the human rating, so they rise and fall together. From run 56 the replies are tuned to the rubric: apology boilerplate and keywords, rarely an answer. The proxy climbs toward 95 while human ratings sag. Every 5th run is sampled; samples up to run 70 come rated with notes, and 75–100 wait in the queue for you to rate.
+100 synthetic Lumen support conversations, each a customer question and the bot's reply (`src/lib/seed.ts`, deterministic). The rating card shows the question above the reply, as in real mode. In runs 1–55 one underlying quality drives both the proxy score and the human rating, so they rise and fall together. From run 56 the replies are tuned to the rubric: apology boilerplate and keywords, rarely an answer. The proxy climbs toward 95 while human ratings sag. Every 5th run is sampled; samples up to run 70 come rated with notes, and 75–100 wait in the queue for you to rate.
 
 The rating card asks one question above the 1–5 buttons, by default "Would this reply actually solve the customer's problem?", with anchors under 1 ("No, makes it worse"), 3 ("Partly") and 5 ("Fully, and well-toned"). Change the question in Settings → **Rating question**. Saved settings from before this field existed get the default.
 
