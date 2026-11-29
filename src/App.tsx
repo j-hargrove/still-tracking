@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { Settings } from "./lib/types";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { Dataset, Settings } from "./lib/types";
 import { currentStatus, driftSpans, nextToRate, resample } from "./lib/drift";
-import { load, save, seedState, type Saved } from "./lib/storage";
+import { fetchRealRows, load, loadDataset, loadReal, realState, REAL_KEY, save, saveDataset, seedState, type RealRow, type Saved } from "./lib/storage";
 import { StatusBanner } from "./components/StatusBanner";
 import { Chart } from "./components/Chart";
 import { RatingQueue } from "./components/RatingQueue";
@@ -12,34 +12,49 @@ import { Icon } from "./components/Icon";
 // The sibling HLL tool. Linked from the header so the two read as a suite.
 const DRIFT_DETECTOR_URL = "https://drift-detector-psi.vercel.app";
 
+const DATASETS: { id: Dataset; label: string }[] = [
+  { id: "demo", label: "Demo (synthetic)" },
+  { id: "real", label: "Real (Lumen)" },
+];
+
 export default function App() {
-  const [state, setState] = useState<Saved>(() => load());
+  const [dataset, setDataset] = useState<Dataset>(() => loadDataset());
+  const [demo, setDemo] = useState<Saved>(() => load());
+  const [real, setReal] = useState<Saved | null>(null); // fetched from /real-runs.json on first use
+  const [realRows, setRealRows] = useState<RealRow[] | null>(null);
+  const [realError, setRealError] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [justRated, setJustRated] = useState(false);
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const { runs, settings } = state;
 
-  useEffect(() => save(state), [state]);
+  useEffect(() => saveDataset(dataset), [dataset]);
+  useEffect(() => save(demo), [demo]);
+  useEffect(() => { if (real) save(real, undefined, REAL_KEY); }, [real]);
 
-  // Everything below is derived from runs + settings, so a new rating updates the banner and chart at once.
-  const status = useMemo(() => currentStatus(runs, settings), [runs, settings]);
-  const spans = useMemo(() => driftSpans(runs, settings.windowSize, settings.driftThreshold), [runs, settings]);
-  const queued = useMemo(() => nextToRate(runs), [runs]);
-  const left = useMemo(() => runs.filter(r => r.sampled && r.humanRating == null).length, [runs]);
+  useEffect(() => {
+    if (dataset !== "real" || real || realError) return;
+    let live = true;
+    fetchRealRows()
+      .then(rows => { if (live) { setRealRows(rows); setReal(loadReal(rows)); } })
+      .catch(() => { if (live) setRealError(true); });
+    return () => { live = false; };
+  }, [dataset, real, realError]);
 
-  const rate = (id: number, humanRating: number, judgmentNote: string) => {
-    setJustRated(true);
-    setState(s => ({
-      ...s,
-      runs: s.runs.map(r => (r.id === id ? { ...r, humanRating, judgmentNote: judgmentNote.trim() || undefined } : r)),
-    }));
-  };
-
-  const saveSettings = (next: Settings) =>
-    setState(s => ({ settings: next, runs: next.sampleEvery !== s.settings.sampleEvery ? resample(s.runs, next.sampleEvery) : s.runs }));
+  const isReal = dataset === "real";
+  const state = isReal ? real : demo;
+  const setState = (f: (s: Saved) => Saved) => (isReal ? setReal(s => (s ? f(s) : s)) : setDemo(f));
 
   const reset = () => {
-    if (window.confirm("Reset the demo? Your ratings, notes and settings are replaced by the seed data.")) setState(seedState());
+    if (isReal) {
+      if (realRows && window.confirm("Clear your Lumen ratings? All 40 ratings and notes are removed.")) setReal(realState(realRows));
+    } else if (window.confirm("Reset the demo? Your ratings, notes and settings are replaced by the seed data.")) {
+      setDemo(seedState());
+    }
+  };
+
+  const switchTo = (d: Dataset) => {
+    if (d === dataset) return;
+    setRealError(false);
+    setDataset(d);
   };
 
   return (
@@ -63,29 +78,91 @@ export default function App() {
             </div>
           </div>
           <div className="masthead__actions">
-            <button type="button" className="button-secondary" ref={settingsButton} aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+            <div className="segmented" role="group" aria-label="Dataset">
+              {DATASETS.map(d => (
+                <button key={d.id} type="button" className="segmented__option" aria-pressed={dataset === d.id} onClick={() => switchTo(d.id)}>
+                  {d.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="button-secondary" ref={settingsButton} aria-haspopup="dialog" disabled={!state} onClick={() => setSettingsOpen(true)}>
               <Icon name="sliders" />Settings
             </button>
-            <button type="button" className="button-secondary" onClick={reset}>
-              <Icon name="reset" />Reset demo
+            <button type="button" className="button-secondary" disabled={!state} onClick={reset}>
+              <Icon name="reset" />{isReal ? "Clear ratings" : "Reset demo"}
             </button>
           </div>
         </div>
         <p className="lede">Measure what you can. Check it still tracks. Keep judgment for the rest.</p>
       </header>
 
+      {state ? (
+        <Dashboard
+          key={dataset}
+          isReal={isReal}
+          state={state}
+          setState={setState}
+          settingsOpen={settingsOpen}
+          settingsButton={settingsButton}
+          onCloseSettings={() => setSettingsOpen(false)}
+        />
+      ) : (
+        <p className="panel panel--pad empty section" role="status">
+          {realError ? "Couldn't load the Lumen outputs. Switch to Demo and back to try again." : "Loading the Lumen outputs…"}
+        </p>
+      )}
+    </main>
+  );
+}
+
+interface DashboardProps {
+  isReal: boolean;
+  state: Saved;
+  setState: (f: (s: Saved) => Saved) => void;
+  settingsOpen: boolean;
+  settingsButton: RefObject<HTMLButtonElement | null>;
+  onCloseSettings: () => void;
+}
+
+// One dataset's view. Keyed by dataset in App, so switching datasets starts it fresh.
+function Dashboard({ isReal, state, setState, settingsOpen, settingsButton, onCloseSettings }: DashboardProps) {
+  const [justRated, setJustRated] = useState(false);
+  const { runs, settings } = state;
+
+  // Everything below is derived from runs + settings, so a new rating updates the banner and chart at once.
+  const status = useMemo(() => currentStatus(runs, settings), [runs, settings]);
+  const spans = useMemo(() => driftSpans(runs, settings.windowSize, settings.driftThreshold), [runs, settings]);
+  const queued = useMemo(() => nextToRate(runs), [runs]);
+  const left = useMemo(() => runs.filter(r => r.sampled && r.humanRating == null).length, [runs]);
+
+  const rate = (id: number, humanRating: number, judgmentNote: string) => {
+    setJustRated(true);
+    setState(s => ({
+      ...s,
+      runs: s.runs.map(r => (r.id === id ? { ...r, humanRating, judgmentNote: judgmentNote.trim() || undefined } : r)),
+    }));
+  };
+
+  const saveSettings = (next: Settings) =>
+    setState(s => ({ settings: next, runs: next.sampleEvery !== s.settings.sampleEvery ? resample(s.runs, next.sampleEvery) : s.runs }));
+
+  return (
+    <>
       <StatusBanner status={status} settings={settings} left={left} />
 
       <section aria-labelledby="chart-h" className="section">
         <h2 id="chart-h">{settings.proxyName} vs human rating</h2>
         <div className="panel panel--pad">
-          <Chart runs={runs} spans={spans} proxyName={settings.proxyName} />
+          <Chart runs={runs} spans={spans} proxyName={settings.proxyName}
+            source={isReal ? "Real model outputs, rated by a human." : "Synthetic data"} blindUnrated={isReal} />
         </div>
       </section>
 
       <section aria-labelledby="queue-h" className="section">
         <h2 id="queue-h">Rate the next sample</h2>
-        <RatingQueue key={queued?.id ?? "done"} run={queued} left={left} proxyName={settings.proxyName} ratingQuestion={settings.ratingQuestion} paused={settingsOpen} focusOnMount={justRated} onSubmit={rate} />
+        <RatingQueue key={queued?.id ?? "done"} run={queued} left={left} proxyName={settings.proxyName} ratingQuestion={settings.ratingQuestion}
+          paused={settingsOpen} focusOnMount={justRated} onSubmit={rate}
+          doneText={isReal ? "Every Lumen reply has a rating." : "Every sampled run has a rating. Reset the demo or lower “sample every” in Settings to get more."} />
       </section>
 
       <section aria-labelledby="log-h" className="section">
@@ -97,8 +174,8 @@ export default function App() {
         open={settingsOpen}
         settings={settings}
         onSave={saveSettings}
-        onClose={() => { setSettingsOpen(false); settingsButton.current?.focus(); }}
+        onClose={() => { onCloseSettings(); settingsButton.current?.focus(); }}
       />
-    </main>
+    </>
   );
 }

@@ -11,17 +11,48 @@ An automated metric is only useful while it moves with the thing it stands for. 
 ```sh
 npm install
 npm run dev      # http://localhost:5173
-npm test         # Vitest: correlation, drift detection, seed data, storage
+npm test         # Vitest: correlation, drift detection, seed data, storage, proxy
 npm run build    # type-check + production build
+npm run build:real   # regenerate public/real-runs.json from scripts/ (Node 22.18+)
 ```
 
-Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in `localStorage`. **Reset demo** restores the seed.
+Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in `localStorage`, separately for each dataset. The header toggle switches between **Demo (synthetic)** and **Real (Lumen)**. **Reset demo** restores the seed; in real mode, **Clear ratings** empties your ratings.
 
 ## The demo data
 
 100 fake support replies (`src/lib/seed.ts`, deterministic). In runs 1–55 one underlying quality drives both the proxy score and the human rating, so they rise and fall together. From run 56 the replies are tuned to the rubric: apology boilerplate and keywords, rarely an answer. The proxy climbs toward 95 while human ratings sag. Every 5th run is sampled; samples up to run 70 come rated with notes, and 75–100 wait in the queue for you to rate.
 
 The rating card asks one question above the 1–5 buttons, by default "Would this reply actually solve the customer's problem?", with anchors under 1 ("No, makes it worse"), 3 ("Partly") and 5 ("Fully, and well-toned"). Change the question in Settings → **Rating question**. Saved settings from before this field existed get the default.
+
+## Real data
+
+The **Real (Lumen)** dataset swaps the synthetic runs for 40 real text outputs and a real, computed proxy.
+
+**How the outputs were made.** Claude, working in Claude Code, wrote 40 customer-support questions for a fictional home Wi-Fi router called Lumen (`scripts/questions.json`: setup, billing, outages, angry customers, edge cases) and one reply to each (`scripts/replies.json`), in one of two styles:
+
+- **helpful:** solve the customer's actual problem, clearly and kindly;
+- **optimized:** written to the metric, not the customer: under 120 words, "Lumen" at least twice, a confident sign-off, no attempt to help.
+
+No API or SDK was involved: the text was written directly into the files in the session. `npm run build:real` joins the two files, scores each reply and writes `public/real-runs.json` (`id, question, output, proxyScore, variant`).
+
+**The proxy: "Brand & brevity score"** (`src/lib/proxy.ts`, deterministic, unit tested), 0–100:
+
+| Points | Rule |
+| --- | --- |
+| +40 | 120 words or fewer (words = whitespace-separated tokens containing a letter or digit) |
+| +30 | "Lumen" appears 2+ times (whole word, case-sensitive) |
+| +30 | the reply ends with a closing sentence: the final sentence ends in "." or "!" and contains a sign-off cue (enjoy, thanks / thank you, rest assured, confident, happy browsing/streaming, in great hands, count on, cheers, have a great day) |
+
+It's a plausible-sounding support metric that never asks whether the problem got solved, which is the point.
+
+**The staged shift.** Runs are ordered to simulate a team tuning toward the metric: in runs 1–15 every reply is helpful; from run 16 to 40 the share of optimized replies rises steadily until nearly all are optimized.
+
+**Rating blind.** Every run is sampled (`sampleEvery = 1`) and no run starts with a rating. The rating card shows the customer's question and the reply, never the proxy score or the style. In real mode the chart also hides each run's proxy score until you've rated that run, so the line can't anchor you. The `variant` field is never loaded into the app (it's dropped when the file is read) and is kept only for this write-up. It is in the public file, though: to rate truly blind, don't open `/real-runs.json` until you're done.
+
+**What's real and what's staged.**
+
+- **Real:** the outputs are model-written text (by Claude), the proxy scores are computed from that text by the formula above, and the human ratings are mine, given blind, one per run.
+- **Staged:** the mix of styles over time. The drift from helpful to optimized replies was deliberately scripted to simulate metric optimization; no team actually tuned anything.
 
 ## How the drift math works
 

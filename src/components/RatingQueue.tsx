@@ -12,11 +12,12 @@ interface Props {
   ratingQuestion: string;
   paused: boolean; // a dialog is open: number keys belong to it
   focusOnMount: boolean; // true right after a rating was saved, so keyboard rating carries on
+  doneText: string; // shown when every sampled run is rated
   onSubmit: (id: number, rating: number, note: string) => void;
 }
 
-// Blind rating: the output text only. The proxy score is never shown here, so it can't anchor the rating.
-export function RatingQueue({ run, left, proxyName, ratingQuestion, paused, focusOnMount, onSubmit }: Props) {
+// Blind rating: the output text (and, in real mode, the customer's question) only. The proxy score is never shown here, so it can't anchor the rating.
+export function RatingQueue({ run, left, proxyName, ratingQuestion, paused, focusOnMount, doneText, onSubmit }: Props) {
   const [rating, setRating] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const card = useRef<HTMLFormElement>(null);
@@ -39,7 +40,7 @@ export function RatingQueue({ run, left, proxyName, ratingQuestion, paused, focu
     if (focusOnMount && run) card.current?.focus();
   }, [focusOnMount, run]);
 
-  if (!run) return <p className="panel panel--pad empty">Every sampled run has a rating. Reset the demo or lower “sample every” in Settings to get more.</p>;
+  if (!run) return <p className="panel panel--pad empty">{doneText}</p>;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -62,6 +63,12 @@ export function RatingQueue({ run, left, proxyName, ratingQuestion, paused, focu
       </div>
 
       <div className="review__body">
+        {run.question && (
+          <figure className="question">
+            <figcaption className="label">The customer asked</figcaption>
+            <blockquote className="question__text">{run.question}</blockquote>
+          </figure>
+        )}
         <figure className="why__tile">
           <figcaption className="label why__label"><Icon name="quote" />The reply</figcaption>
           <blockquote className="reply">{run.output}</blockquote>
