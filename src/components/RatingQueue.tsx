@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Run } from "../lib/types";
+import { Icon } from "./Icon";
 
 const LABELS: Record<number, string> = { 1: "Poor", 2: "Weak", 3: "OK", 4: "Good", 5: "Excellent" };
 
@@ -36,7 +37,7 @@ export function RatingQueue({ run, left, proxyName, paused, focusOnMount, onSubm
     if (focusOnMount && run) card.current?.focus();
   }, [focusOnMount, run]);
 
-  if (!run) return <p className="muted">Every sampled run has a rating. Reset the demo or lower “sample every” in Settings to get more.</p>;
+  if (!run) return <p className="panel panel--pad empty">Every sampled run has a rating. Reset the demo or lower “sample every” in Settings to get more.</p>;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -45,32 +46,46 @@ export function RatingQueue({ run, left, proxyName, paused, focusOnMount, onSubm
   };
 
   return (
-    <form className="queue" ref={card} tabIndex={-1} onSubmit={submit} aria-label={`Rate run ${run.id}`}>
-      <p className="queue-meta">
-        Run {run.id} · {left} sampled run{left === 1 ? "" : "s"} left · the {proxyName} is hidden so it can't anchor your rating
-      </p>
-      <blockquote className="queue-output">{run.output}</blockquote>
-
-      <fieldset className="rating">
-        <legend>How good is this reply? <span className="muted">Keys 1–5</span></legend>
-        <div className="rating-buttons">
-          {[1, 2, 3, 4, 5].map(v => (
-            <button key={v} type="button" className="rating-btn" aria-pressed={rating === v} onClick={() => setRating(v)}>
-              <span className="rating-num">{v}</span>
-              <span className="rating-label">{LABELS[v]}</span>
-            </button>
-          ))}
+    <form className="review" ref={card} tabIndex={-1} onSubmit={submit} aria-label={`Rate run ${run.id}`}>
+      <div className="review__band">
+        <span className="tile tile--glass" aria-hidden="true"><Icon name="eyeOff" size={20} /></span>
+        <div>
+          <div className="review__kicker">
+            <span className="chip chip--dial">Blind</span>
+            <span className="label">{left} sampled run{left === 1 ? "" : "s"} left</span>
+          </div>
+          <p className="review__title">Run {run.id}</p>
+          <p className="review__meta">The {proxyName} is hidden so it can't anchor your rating.</p>
         </div>
-      </fieldset>
+      </div>
 
-      <label className="note">
-        <span>Judgment note <span className="muted">(optional): what does the metric miss here?</span></span>
-        <input type="text" value={note} onChange={e => setNote(e.target.value)} maxLength={200} />
-      </label>
+      <div className="review__body">
+        <figure className="why__tile">
+          <figcaption className="label why__label"><Icon name="quote" />The reply</figcaption>
+          <blockquote className="reply">{run.output}</blockquote>
+        </figure>
 
-      <div className="queue-actions">
-        <button type="submit" className="btn primary" disabled={rating == null}>Save rating</button>
-        <span className="muted" aria-live="polite">{rating == null ? "Pick a rating to save." : `Rating ${rating}: ${LABELS[rating]}.`}</span>
+        <fieldset className="rating">
+          <legend className="label">How good is this reply? <span className="rating__hint">Keys 1–5</span></legend>
+          <div className="rating__options">
+            {[1, 2, 3, 4, 5].map(v => (
+              <button key={v} type="button" className="rating__option" aria-pressed={rating === v} onClick={() => setRating(v)}>
+                <span className="rating__num">{v}</span>
+                <span className="rating__word">{LABELS[v]}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <label className="note">
+          <span className="label">Judgment note (optional): what does the metric miss here?</span>
+          <input type="text" value={note} onChange={e => setNote(e.target.value)} maxLength={200} />
+        </label>
+
+        <div className="review__actions">
+          <button type="submit" className="primary-button" disabled={rating == null}>Save rating</button>
+          <span className="meta" aria-live="polite">{rating == null ? "Pick a rating to save." : `Rating ${rating}: ${LABELS[rating]}.`}</span>
+        </div>
       </div>
     </form>
   );

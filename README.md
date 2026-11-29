@@ -38,6 +38,16 @@ Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in 
 
 The pure functions are in `src/lib/drift.ts` (correlation, rolling window, drift, shading) and `src/lib/seed.ts`, with tests next to them.
 
+## Design
+
+Still Tracking? is one of the HLL tools, styled to match [Drift Detector](https://drift-detector-psi.vercel.app), which is the source of truth. `src/tokens.css` is a verbatim copy of Drift Detector's `:root` tokens (colors, type, spacing, shadows, motion); change them there and copy them across. `src/styles.css` uses only those tokens, and each component follows its Drift Detector counterpart: the masthead, the stat card (status banner), the decision card with its segmented control (rating card), panels with hairline rows (judgment log, settings), and its primary and secondary buttons and inputs.
+
+Drift Detector has no amber or green, so the three states use its semantics: **Tracking** its confirmation tint (brand blue on `--tint`), **Drift** its blocked pattern (red tile and red number; the chart shades drift in `--red` at 10%), and **Can't tell** neutral (`--muted` on `--track`).
+
+### Contrast
+
+Re-checked after the reskin (WCAG 2.2 AA). Text: ink on page 16.1:1, body on surface 12.8, muted on page 4.97, on surface 5.38 and on the segmented track 4.79, white on brand 10.4, `--on-brand-muted` on brand 7.17, white on the Blind chip 7.4, the Drift number (`--red`, 26px bold) 5.09 on white, and the chart's "drift" label (`--red-text`) 5.84 on the shading. Non-text: focus ring (`--brand-light`) 5.45 on page and 5.90 on white, input borders 5.38, and the chart's line, dots and drift edges 5.1 to 17.4. The one deliberate difference from Drift Detector is that text inputs are bordered with `--muted` rather than its `--border` (1.3:1), so a field's edge keeps 3:1.
+
 ## Keyboard
 
 Tab reaches every control. In the rating card, keys **1–5** pick a rating (ignored while typing in the note); after saving, focus moves to the next run. With the chart focused, **←/→** step through runs (**Shift** for 10 at a time) to read each run's details.

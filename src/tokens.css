@@ -1,0 +1,65 @@
+/* Design tokens, copied verbatim from Drift Detector (~/Webdev/drift-detector/styles.css, :root, commit f95ee27).
+   Drift Detector is the source of truth: change tokens there and copy them here; do not edit them in this file.
+   Contrast ratios for these colors are in Drift Detector's BUILD_LOG.md. */
+:root {
+  /* Palette. Every color in this file is one of these. Contrast ratios are in BUILD_LOG.md (visual redesign). */
+  --page: #f4f6f9;          /* page, under a 22px dot grid */
+  --dot: #d3d9e3;           /* the dot grid */
+  --surface: #ffffff;       /* cards, panels, inputs */
+  --ink: #0f1a2e;           /* headings, titles, numbers: 17.39:1 on white */
+  --body: #26324a;          /* body text: 12.82:1 on white */
+  --muted: #5f6b80;         /* labels, metadata: 5.38:1 on white, 4.97 on page, 4.79 on --track */
+  --hairline: #eceff4;      /* row separators inside cards */
+  --border: #d9dfe8;        /* control and tile borders */
+  --brand: #1e3a8a;         /* dark blue: fills, links, icons. White on it 10.36:1; on --tint 8.81 */
+  --brand-light: #2f5bd3;   /* logo gradient top, hover borders and focus rings (non-text; 5.90:1 on white) */
+  --brand-deep: #172f6e;    /* logo gradient bottom, primary button hover */
+  --tint: #e6edfb;          /* icon tiles, confirmation band, resolved chip */
+  --red: #c93a2e;           /* Block and blocked only: fills with white text (5.09:1) */
+  --red-tint: #fbe7e5;      /* red icon tiles, highlighted code */
+  --red-text: #a8301f;      /* red text on --red-tint (5.68:1); #C93A2E there is only 4.28 */
+  --code: #f3f6fa;          /* code blocks */
+  --why: #f6f8fb;           /* "why" tiles */
+  --track: #eef2f7;         /* segmented-control track, neutral chips */
+  --stage: #fafbfd;         /* preview stages, drop zones */
+  --on-brand: #ffffff;
+  --on-brand-muted: #cdd7ec; /* 7.17:1 on --brand, 4.64 in the hero's glow corner */
+  --on-brand-line: #c3d3f5;  /* anatomy strokes */
+  --glass: rgb(255 255 255 / 0.12);
+  --glass-edge: rgb(255 255 255 / 0.22);
+  --grid-line: rgb(255 255 255 / 0.055);
+  --glow: rgb(59 130 246 / 0.4);
+  --watermark: rgb(255 255 255 / 0.05);
+  --bar-blue: #8fb0f5;      /* hero bar: colors */
+  --bar-white: rgb(255 255 255 / 0.5); /* hero bar: spacing */
+  --bar-coral: #ff8a7a;     /* hero bar: variants */
+  --sticky: rgb(244 246 249 / 0.85);
+  --hover-row: #f8fafd;
+  --swatch-edge: rgb(15 26 46 / 0.1);
+  --drawn-edge: rgb(15 26 46 / 0.08);
+
+  /* Depth */
+  --shadow: 0 1px 2px rgb(15 26 46 / 0.04), 0 8px 20px rgb(15 26 46 / 0.05);
+  --shadow-hero: 0 18px 40px rgb(30 58 138 / 0.3);
+  --shadow-logo: 0 8px 20px rgb(30 58 138 / 0.35);
+  --shadow-brand: 0 4px 12px rgb(30 58 138 / 0.3);
+  --shadow-red: 0 6px 16px rgb(201 58 46 / 0.3);
+  --shadow-lift: 0 10px 24px rgb(30 58 138 / 0.14);
+
+  /* Type: Sora for the wordmark, headings and numbers; Inter for body; JetBrains Mono for code. */
+  --display: "Sora", system-ui, sans-serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --fs-label: 10.5px; /* uppercase labels */
+  --fs-meta: 13px;    /* metadata, captions, code */
+  --fs-body: 14px;
+  --fs-title: 20px;   /* section h2, card titles */
+  --fs-wordmark: 28px;
+
+  --column: 1080px;
+  --motion: 150ms ease;
+  --stage-h: 120px;       /* preview stage, tiles side by side */
+  --stage-h-phone: 104px; /* preview tile, stacked under 640px (minimum) */
+  --bar-clearance: 96px; /* sticky bar height plus a gap; app.js measures the real height */
+  color-scheme: light;
+}

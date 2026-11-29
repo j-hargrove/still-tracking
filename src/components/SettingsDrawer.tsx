@@ -31,27 +31,29 @@ export function SettingsDrawer({ open, settings, onSave, onClose }: Props) {
     <dialog ref={ref} className="drawer" aria-labelledby="settings-h" onClose={onClose} onClick={e => { if (e.target === ref.current) onClose(); }}>
       <form onSubmit={submit} className="drawer-body">
         <h2 id="settings-h">Settings</h2>
-        <label>
-          <span>Proxy name</span>
-          <input type="text" value={draft.proxyName} onChange={e => set("proxyName", e.target.value)} required maxLength={40} />
-        </label>
-        <label>
-          <span>Sample every Nth run</span>
-          <input type="number" min={1} max={50} step={1} value={draft.sampleEvery} onChange={e => set("sampleEvery", e.target.valueAsNumber)} />
-          <small className="muted">Rated runs stay sampled when this changes.</small>
-        </label>
-        <label>
-          <span>Window size (rated samples)</span>
-          <input type="number" min={3} max={30} step={1} value={draft.windowSize} onChange={e => set("windowSize", e.target.valueAsNumber)} />
-        </label>
-        <label>
-          <span>Drift threshold (correlation)</span>
-          <input type="number" min={-1} max={1} step={0.05} value={draft.driftThreshold} onChange={e => set("driftThreshold", e.target.valueAsNumber)} />
-          <small className="muted">Drift when the rolling correlation falls below this.</small>
-        </label>
+        <div className="panel drawer__fields">
+          <label className="field">
+            <span className="label">Proxy name</span>
+            <input type="text" value={draft.proxyName} onChange={e => set("proxyName", e.target.value)} required maxLength={40} />
+          </label>
+          <label className="field">
+            <span className="label">Sample every Nth run</span>
+            <input type="number" min={1} max={50} step={1} value={draft.sampleEvery} onChange={e => set("sampleEvery", e.target.valueAsNumber)} />
+            <small className="meta">Rated runs stay sampled when this changes.</small>
+          </label>
+          <label className="field">
+            <span className="label">Window size (rated samples)</span>
+            <input type="number" min={3} max={30} step={1} value={draft.windowSize} onChange={e => set("windowSize", e.target.valueAsNumber)} />
+          </label>
+          <label className="field">
+            <span className="label">Drift threshold (correlation)</span>
+            <input type="number" min={-1} max={1} step={0.05} value={draft.driftThreshold} onChange={e => set("driftThreshold", e.target.valueAsNumber)} />
+            <small className="meta">Drift when the rolling correlation falls below this.</small>
+          </label>
+        </div>
         <div className="drawer-actions">
-          <button type="submit" className="btn primary" disabled={!valid}>Save</button>
-          <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
+          <button type="submit" className="primary-button" disabled={!valid}>Save</button>
+          <button type="button" className="button-secondary" onClick={onClose}>Cancel</button>
         </div>
       </form>
     </dialog>
