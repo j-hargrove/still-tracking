@@ -15,6 +15,7 @@ describe("real dataset", () => {
     expect(runs.map(r => r.id)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
     expect(settings.sampleEvery).toBe(1);
     expect(settings.proxyName).toBe("Brand & brevity score");
+    expect(settings.hideResultsUntilDone).toBe(true);
     for (const r of runs) {
       expect(r.sampled).toBe(true);
       expect(r.humanRating).toBeUndefined();
@@ -41,6 +42,16 @@ describe("real dataset", () => {
     expect(back.runs[0].judgmentNote).toBe("ok");
     expect(back.runs[1].humanRating).toBeUndefined();
     expect(back.runs[0]).not.toHaveProperty("variant");
+  });
+
+  it("hide-results defaults: on in real mode, off in the demo; the old rating question migrates", () => {
+    const s = memory();
+    expect(seedState().settings.hideResultsUntilDone).toBe(false);
+    const old = realState(rows);
+    s.setItem(REAL_KEY, JSON.stringify({ runs: old.runs, settings: { proxyName: "Brand & brevity score", ratingQuestion: "Would this reply actually solve the customer's problem?" } }));
+    const back = loadReal(rows, s);
+    expect(back.settings.hideResultsUntilDone).toBe(true); // saved before the setting existed
+    expect(back.settings.ratingQuestion).toBe("Did this reply get the customer unstuck?");
   });
 
   it("first visit gets fresh, unrated runs; the dataset choice persists", () => {

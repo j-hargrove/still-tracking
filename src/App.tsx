@@ -5,6 +5,8 @@ import { fetchRealRows, load, loadDataset, loadReal, realState, REAL_KEY, save, 
 import { StatusBanner } from "./components/StatusBanner";
 import { Chart } from "./components/Chart";
 import { RatingQueue } from "./components/RatingQueue";
+import { DonePanel } from "./components/DonePanel";
+import { progress, rate, ratingLabel, setNote, unrate } from "./lib/fastRating";
 import { JudgmentLog } from "./components/JudgmentLog";
 import { SettingsDrawer } from "./components/SettingsDrawer";
 import { Icon } from "./components/Icon";
@@ -128,6 +130,11 @@ interface DashboardProps {
 // One dataset's view. Keyed by dataset in App, so switching datasets starts it fresh.
 function Dashboard({ isReal, state, setState, settingsOpen, settingsButton, onCloseSettings }: DashboardProps) {
   const [justRated, setJustRated] = useState(false);
+  const [history, setHistory] = useState<number[]>([]); // run ids rated this session, newest last, for Undo
+  const [revealed, setRevealed] = useState(false);      // "Show results" pressed (only possible once the queue is empty)
+  const [scrollToChart, setScrollToChart] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const chartHeading = useRef<HTMLHeadingElement>(null);
   const { runs, settings } = state;
 
   // Everything below is derived from runs + settings, so a new rating updates the banner and chart at once.
@@ -135,35 +142,87 @@ function Dashboard({ isReal, state, setState, settingsOpen, settingsButton, onCl
   const spans = useMemo(() => driftSpans(runs, settings.windowSize, settings.driftThreshold), [runs, settings]);
   const queued = useMemo(() => nextToRate(runs), [runs]);
   const left = useMemo(() => runs.filter(r => r.sampled && r.humanRating == null).length, [runs]);
+  const { rated, total } = useMemo(() => progress(runs), [runs]);
 
-  const rate = (id: number, humanRating: number, judgmentNote: string) => {
+  const done = queued == null;
+  const resultsShown = !settings.hideResultsUntilDone || (done && revealed);
+
+  const onRate = (id: number, humanRating: number) => {
     setJustRated(true);
-    setState(s => ({
-      ...s,
-      runs: s.runs.map(r => (r.id === id ? { ...r, humanRating, judgmentNote: judgmentNote.trim() || undefined } : r)),
-    }));
+    setHistory(h => [...h, id]);
+    setState(s => ({ ...s, runs: rate(s.runs, id, humanRating) }));
+    setAnnouncement(`Run ${id}: ${ratingLabel(humanRating)}. Saved.`);
   };
+
+  const onNote = (id: number, note: string) => {
+    setState(s => ({ ...s, runs: setNote(s.runs, id, note) }));
+    setAnnouncement(note.trim() ? `Note saved for run ${id}.` : `Note removed for run ${id}.`);
+  };
+
+  const undo = () => {
+    const id = history.at(-1);
+    if (id == null) return;
+    setJustRated(true);
+    setHistory(h => h.slice(0, -1));
+    setState(s => ({ ...s, runs: unrate(s.runs, id) }));
+    setAnnouncement(`Undid the rating for run ${id}.`);
+  };
+
+  // U undoes from anywhere on the page (the card or the done panel), except while typing or in a dialog.
+  useEffect(() => {
+    if (settingsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "u" || e.key === "U") { e.preventDefault(); undo(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const showChart = () => { setRevealed(true); setScrollToChart(true); };
+  useEffect(() => {
+    if (!scrollToChart || !resultsShown) return;
+    chartHeading.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    chartHeading.current?.focus({ preventScroll: true });
+    setScrollToChart(false);
+  }, [scrollToChart, resultsShown]);
 
   const saveSettings = (next: Settings) =>
     setState(s => ({ settings: next, runs: next.sampleEvery !== s.settings.sampleEvery ? resample(s.runs, next.sampleEvery) : s.runs }));
 
   return (
     <>
-      <StatusBanner status={status} settings={settings} left={left} />
-
-      <section aria-labelledby="chart-h" className="section">
-        <h2 id="chart-h">{settings.proxyName} vs human rating</h2>
-        <div className="panel panel--pad">
-          <Chart runs={runs} spans={spans} proxyName={settings.proxyName}
-            source={isReal ? "Real model outputs, rated by a human." : "Synthetic data"} blindUnrated={isReal} />
+      {resultsShown ? (
+        <>
+          <StatusBanner status={status} settings={settings} left={left} />
+          <section aria-labelledby="chart-h" className="section">
+            <h2 id="chart-h" ref={chartHeading} tabIndex={-1}>{settings.proxyName} vs human rating</h2>
+            <div className="panel panel--pad">
+              <Chart runs={runs} spans={spans} proxyName={settings.proxyName}
+                source={isReal ? "Real model outputs, rated by a human." : "Synthetic data"} blindUnrated={isReal} />
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="results-locked">
+          <span className="tile tile--lg results-locked__tile" aria-hidden="true"><Icon name="eyeOff" size={20} /></span>
+          <p className="results-locked__text">
+            {done ? "Every sample is rated. Your results are ready." : `Results are hidden until you've rated every sample (${left} left).`}
+          </p>
+          <button type="button" className="button-secondary" disabled={!done} onClick={showChart}>Show results</button>
         </div>
-      </section>
+      )}
 
       <section aria-labelledby="queue-h" className="section">
-        <h2 id="queue-h">Rate the next sample</h2>
-        <RatingQueue key={queued?.id ?? "done"} run={queued} left={left} proxyName={settings.proxyName} ratingQuestion={settings.ratingQuestion}
-          paused={settingsOpen} focusOnMount={justRated} onSubmit={rate}
-          doneText={isReal ? "Every Lumen reply has a rating." : "Every sampled run has a rating. Reset the demo or lower “sample every” in Settings to get more."} />
+        <h2 id="queue-h">{done ? "Done" : "Rate the next sample"}</h2>
+        {queued ? (
+          <RatingQueue key={queued.id} run={queued} rated={rated} total={total} proxyName={settings.proxyName} ratingQuestion={settings.ratingQuestion}
+            paused={settingsOpen} focusOnMount={justRated} canUndo={history.length > 0} onRate={onRate} onNote={onNote} onUndo={undo} />
+        ) : (
+          <DonePanel runs={runs} status={status} settings={settings} canUndo={history.length > 0} onUndo={undo} onShowChart={showChart} />
+        )}
+        <p className="visually-hidden" aria-live="polite">{announcement}</p>
       </section>
 
       <section aria-labelledby="log-h" className="section">

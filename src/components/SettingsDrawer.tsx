@@ -39,7 +39,14 @@ export function SettingsDrawer({ open, settings, onSave, onClose }: Props) {
           <label className="field">
             <span className="label">Rating question</span>
             <input type="text" value={draft.ratingQuestion} onChange={e => set("ratingQuestion", e.target.value)} required maxLength={120} />
-            <small className="meta">Shown above the 1–5 buttons on the rating card.</small>
+            <small className="meta">Shown above the three rating buttons.</small>
+          </label>
+          <label className="field field--check">
+            <input type="checkbox" checked={draft.hideResultsUntilDone} onChange={e => set("hideResultsUntilDone", e.target.checked)} />
+            <span>
+              <span className="label">Hide chart until I'm done</span>
+              <small className="meta">Collapses the banner and chart until every sampled run is rated.</small>
+            </span>
           </label>
           <label className="field">
             <span className="label">Sample every Nth run</span>

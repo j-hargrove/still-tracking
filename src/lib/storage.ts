@@ -1,7 +1,7 @@
 // localStorage persistence. Any read or parse failure falls back to fresh data, so the app always loads.
 // Each dataset is stored under its own key, so demo and real ratings never mix.
 import type { Dataset, Run, Settings } from "./types";
-import { DEFAULT_SETTINGS, REAL_SETTINGS } from "./types";
+import { DEFAULT_SETTINGS, OLD_RATING_QUESTION, REAL_SETTINGS } from "./types";
 import { generateSeed } from "./seed";
 
 const KEY = "still-tracking:v1"; // the demo; key unchanged so existing demo ratings survive
@@ -26,7 +26,10 @@ export function load(storage: Reader = globalThis.localStorage, key = KEY, fresh
     if (!raw) return fresh();
     const data = JSON.parse(raw) as Partial<Saved>;
     if (!Array.isArray(data.runs) || !data.runs.every(isRun)) return fresh();
-    return { runs: data.runs, settings: { ...fresh().settings, ...data.settings } };
+    const defaults = fresh().settings;
+    const settings = { ...defaults, ...data.settings };
+    if (settings.ratingQuestion === OLD_RATING_QUESTION) settings.ratingQuestion = defaults.ratingQuestion;
+    return { runs: data.runs, settings };
   } catch {
     return fresh();
   }

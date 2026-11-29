@@ -26,7 +26,20 @@ Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in 
 
 100 synthetic Lumen support conversations, each a customer question and the bot's reply (`src/lib/seed.ts`, deterministic). The rating card shows the question above the reply, as in real mode. In runs 1–55 one underlying quality drives both the proxy score and the human rating, so they rise and fall together. From run 56 the replies are tuned to the rubric: apology boilerplate and keywords, rarely an answer. The proxy climbs toward 95 while human ratings sag. Every 5th run is sampled; samples up to run 70 come rated with notes, and 75–100 wait in the queue for you to rate.
 
-The rating card asks one question above the 1–5 buttons, by default "Would this reply actually solve the customer's problem?", with anchors under 1 ("No, makes it worse"), 3 ("Partly") and 5 ("Fully, and well-toned"). Change the question in Settings → **Rating question**. Saved settings from before this field existed get the default.
+## Fast rating
+
+Both datasets use the same fast rating card: one card per sampled run, one key per card.
+
+- **Three-point scale.** The card shows the customer's question in bold, the reply under it, and the question "Did this reply get the customer unstuck?" (Settings → **Rating question**) above three large buttons: **Didn't help** | **Partly** | **Helped**, keys **1 / 2 / 3**. They're stored as **1 / 3 / 5**, so the correlation math and the seeded 1–5 demo ratings work unchanged (`src/lib/fastRating.ts`).
+- **One key per card.** A key press or tap saves at once; the chosen button flashes for ~150 ms and the next card takes focus. With `prefers-reduced-motion` there's no flash and it advances immediately. There's no Save button.
+- **Undo.** **U**, or the **Undo** link under the buttons, steps back one card and clears that rating (and its note). It works back through everything rated in this visit, including from the done panel.
+- **Notes stay out of the way.** **N**, or **Add note**, opens a note field for the current card. **Enter** saves it and returns focus to the card, **Esc** cancels. Rating keys are ignored while typing.
+- **Progress.** A bar and count at the top of the card ("12 / 40": the card you're on, out of all sampled runs).
+- **Hide chart until I'm done** (Settings; on by default in Real mode, off in the demo). While on, the banner and chart collapse behind a **Show results** button that unlocks when the queue is empty, so nothing on the page can anchor your ratings.
+- **Done.** When the queue is empty the card becomes **All rated**: the banner's verdict, the correlation, and two averages over the last 10 rated runs, the proxy score and your rating, both on 0–100 (rating 1 → 0, 3 → 50, 5 → 100), plus **Show chart**.
+- **Phones.** The three buttons stack full-width, at least 48 px tall.
+
+Saved settings that still hold the old default question ("Would this reply actually solve the customer's problem?") get the new one on load; settings saved before **Hide chart until I'm done** existed get that dataset's default.
 
 ## Real data
 
@@ -83,8 +96,8 @@ Drift Detector has no amber or green, so the three states use its semantics: **T
 
 ### Contrast
 
-Re-checked after the reskin (WCAG 2.2 AA). Text: ink on page 16.1:1, body on surface 12.8, muted on page 4.97, on surface 5.38 and on the segmented track 4.79, white on brand 10.4, `--on-brand-muted` on brand 7.17, white on the Blind chip 7.4, the Drift number (`--red`, 26px bold) 5.09 on white, and the chart's "drift" label (`--red-text`) 5.84 on the shading. Non-text: focus ring (`--brand-light`) 5.45 on page and 5.90 on white, input borders 5.38, and the chart's line, dots and drift edges 5.1 to 17.4. The one deliberate difference from Drift Detector is that text inputs are bordered with `--muted` rather than its `--border` (1.3:1), so a field's edge keeps 3:1.
+Re-checked after the reskin (WCAG 2.2 AA). Text: ink on page 16.1:1, body on surface 12.8, muted on page 4.97, on surface 5.38 and on the segmented track 4.79, white on brand 10.4, `--on-brand-muted` on brand 7.17, white on the Blind chip (`--brand`) 10.4, rating buttons ink on white with `--muted` borders 5.38 (non-text), key hints `--muted` on `--track` 4.79, the done panel's Drift text (`--red`) 5.09 on white, the Drift number (`--red`, 26px bold) 5.09 on white, and the chart's "drift" label (`--red-text`) 5.84 on the shading. Non-text: focus ring (`--brand-light`) 5.45 on page and 5.90 on white, input borders 5.38, and the chart's line, dots and drift edges 5.1 to 17.4. The one deliberate difference from Drift Detector is that text inputs are bordered with `--muted` rather than its `--border` (1.3:1), so a field's edge keeps 3:1.
 
 ## Keyboard
 
-Tab reaches every control. In the rating card, keys **1–5** pick a rating (ignored while typing in the note); after saving, focus moves to the next run. With the chart focused, **←/→** step through runs (**Shift** for 10 at a time) to read each run's details.
+Tab reaches every control. On the rating card, **1 / 2 / 3** rate and advance, **U** undoes, **N** opens the note (**Enter** saves, **Esc** cancels); rating keys are ignored while typing. After each rating or undo, focus moves to the new card. Saves and undos are announced to screen readers. With the chart focused, **←/→** step through runs (**Shift** for 10 at a time) to read each run's details.
