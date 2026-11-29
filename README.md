@@ -21,6 +21,8 @@ Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in 
 
 100 fake support replies (`src/lib/seed.ts`, deterministic). In runs 1–55 one underlying quality drives both the proxy score and the human rating, so they rise and fall together. From run 56 the replies are tuned to the rubric: apology boilerplate and keywords, rarely an answer. The proxy climbs toward 95 while human ratings sag. Every 5th run is sampled; samples up to run 70 come rated with notes, and 75–100 wait in the queue for you to rate.
 
+The rating card asks one question above the 1–5 buttons, by default "Would this reply actually solve the customer's problem?", with anchors under 1 ("No, makes it worse"), 3 ("Partly") and 5 ("Fully, and well-toned"). Change the question in Settings → **Rating question**. Saved settings from before this field existed get the default.
+
 ## How the drift math works
 
 - **Inputs:** only sampled runs with a human rating, in run order. Unsampled runs never enter the math.

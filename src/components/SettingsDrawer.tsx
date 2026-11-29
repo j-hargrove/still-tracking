@@ -16,14 +16,14 @@ export function SettingsDrawer({ open, settings, onSave, onClose }: Props) {
   }, [open, settings]);
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft(s => ({ ...s, [k]: v }));
-  const valid = draft.proxyName.trim() !== "" && Number.isInteger(draft.sampleEvery) && draft.sampleEvery >= 1 && draft.sampleEvery <= 50
+  const valid = draft.proxyName.trim() !== "" && draft.ratingQuestion.trim() !== "" && Number.isInteger(draft.sampleEvery) && draft.sampleEvery >= 1 && draft.sampleEvery <= 50
     && Number.isInteger(draft.windowSize) && draft.windowSize >= 3 && draft.windowSize <= 30
     && Number.isFinite(draft.driftThreshold) && draft.driftThreshold >= -1 && draft.driftThreshold <= 1;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    onSave({ ...draft, proxyName: draft.proxyName.trim() });
+    onSave({ ...draft, proxyName: draft.proxyName.trim(), ratingQuestion: draft.ratingQuestion.trim() });
     onClose();
   };
 
@@ -35,6 +35,11 @@ export function SettingsDrawer({ open, settings, onSave, onClose }: Props) {
           <label className="field">
             <span className="label">Proxy name</span>
             <input type="text" value={draft.proxyName} onChange={e => set("proxyName", e.target.value)} required maxLength={40} />
+          </label>
+          <label className="field">
+            <span className="label">Rating question</span>
+            <input type="text" value={draft.ratingQuestion} onChange={e => set("ratingQuestion", e.target.value)} required maxLength={120} />
+            <small className="meta">Shown above the 1–5 buttons on the rating card.</small>
           </label>
           <label className="field">
             <span className="label">Sample every Nth run</span>

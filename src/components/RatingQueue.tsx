@@ -2,19 +2,21 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Run } from "../lib/types";
 import { Icon } from "./Icon";
 
-const LABELS: Record<number, string> = { 1: "Poor", 2: "Weak", 3: "OK", 4: "Good", 5: "Excellent" };
+// Anchors for the ends and middle of the scale; 2 and 4 sit between them.
+const ANCHORS: Record<number, string> = { 1: "No, makes it worse", 3: "Partly", 5: "Fully, and well-toned" };
 
 interface Props {
   run: Run | null;
   left: number;
   proxyName: string;
+  ratingQuestion: string;
   paused: boolean; // a dialog is open: number keys belong to it
   focusOnMount: boolean; // true right after a rating was saved, so keyboard rating carries on
   onSubmit: (id: number, rating: number, note: string) => void;
 }
 
 // Blind rating: the output text only. The proxy score is never shown here, so it can't anchor the rating.
-export function RatingQueue({ run, left, proxyName, paused, focusOnMount, onSubmit }: Props) {
+export function RatingQueue({ run, left, proxyName, ratingQuestion, paused, focusOnMount, onSubmit }: Props) {
   const [rating, setRating] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const card = useRef<HTMLFormElement>(null);
@@ -66,14 +68,18 @@ export function RatingQueue({ run, left, proxyName, paused, focusOnMount, onSubm
         </figure>
 
         <fieldset className="rating">
-          <legend className="label">How good is this reply? <span className="rating__hint">Keys 1–5</span></legend>
+          <legend className="rating__question">{ratingQuestion} <span className="meta rating__hint">Keys 1–5</span></legend>
           <div className="rating__options">
             {[1, 2, 3, 4, 5].map(v => (
-              <button key={v} type="button" className="rating__option" aria-pressed={rating === v} onClick={() => setRating(v)}>
+              <button key={v} type="button" className="rating__option" aria-pressed={rating === v} onClick={() => setRating(v)}
+                aria-describedby={ANCHORS[v] ? `anchor-${v}` : undefined}>
                 <span className="rating__num">{v}</span>
-                <span className="rating__word">{LABELS[v]}</span>
               </button>
             ))}
+          </div>
+          {/* Visible labels under 1, 3 and 5; screen readers get them through each button's aria-describedby. */}
+          <div className="rating__anchors" aria-hidden="true">
+            {[1, 3, 5].map(v => <span key={v} id={`anchor-${v}`} className={`rating__anchor rating__anchor--${v}`}>{ANCHORS[v]}</span>)}
           </div>
         </fieldset>
 
@@ -84,7 +90,7 @@ export function RatingQueue({ run, left, proxyName, paused, focusOnMount, onSubm
 
         <div className="review__actions">
           <button type="submit" className="primary-button" disabled={rating == null}>Save rating</button>
-          <span className="meta" aria-live="polite">{rating == null ? "Pick a rating to save." : `Rating ${rating}: ${LABELS[rating]}.`}</span>
+          <span className="meta" aria-live="polite">{rating == null ? "Pick a rating to save." : `Rating ${rating}${ANCHORS[rating] ? `: ${ANCHORS[rating]}` : ""}.`}</span>
         </div>
       </div>
     </form>

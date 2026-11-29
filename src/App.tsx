@@ -85,7 +85,7 @@ export default function App() {
 
       <section aria-labelledby="queue-h" className="section">
         <h2 id="queue-h">Rate the next sample</h2>
-        <RatingQueue key={queued?.id ?? "done"} run={queued} left={left} proxyName={settings.proxyName} paused={settingsOpen} focusOnMount={justRated} onSubmit={rate} />
+        <RatingQueue key={queued?.id ?? "done"} run={queued} left={left} proxyName={settings.proxyName} ratingQuestion={settings.ratingQuestion} paused={settingsOpen} focusOnMount={justRated} onSubmit={rate} />
       </section>
 
       <section aria-labelledby="log-h" className="section">
