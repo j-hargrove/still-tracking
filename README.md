@@ -1,0 +1,41 @@
+# Still Tracking?
+
+*Measure what you can. Check it still tracks. Keep judgment for the rest.*
+
+An automated metric is only useful while it moves with the thing it stands for. Once a system is tuned against it, the metric can keep climbing while the real quality stalls: the measure has become the target (Goodhart's law). Still Tracking? is a small Human Legibility Layer for that failure. It keeps the cheap metric (here an "Eval pass score" on support replies), has people blind-rate a sample of the same outputs, and watches whether the two still move together. While they do, trust the metric. When they come apart, the banner says so and the chart shades where. People's written notes are kept beside the numbers in "What the metric can't see", never scored or averaged, because they hold the part of quality the metric was never going to capture.
+
+## Run it
+
+```sh
+npm install
+npm run dev      # http://localhost:5173
+npm test         # Vitest: correlation, drift detection, seed data, storage
+npm run build    # type-check + production build
+```
+
+Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in `localStorage`. **Reset demo** restores the seed.
+
+## The demo data
+
+100 fake support replies (`src/lib/seed.ts`, deterministic). In runs 1–55 one underlying quality drives both the proxy score and the human rating, so they rise and fall together. From run 56 the replies are tuned to the rubric: apology boilerplate and keywords, rarely an answer. The proxy climbs toward 95 while human ratings sag. Every 5th run is sampled; samples up to run 70 come rated with notes, and 75–100 wait in the queue for you to rate.
+
+## How the drift math works
+
+- **Inputs:** only sampled runs with a human rating, in run order. Unsampled runs never enter the math.
+- **Rolling window:** the last `windowSize` rated samples (default 8).
+- **Correlation:** Pearson's r between `proxyScore` (0–100) and `humanRating` (1–5) over the window:
+  r = Σ(x − x̄)(y − ȳ) / √(Σ(x − x̄)² · Σ(y − ȳ)²). It runs from −1 to 1 and ignores scale, so 0–100 and 1–5 compare directly. Near 1, the proxy rises when people rate higher. Near 0, it tells you nothing about what people think. Below 0, it rises as people rate lower.
+- **Three states**, judged on the latest window:
+  - **Tracking:** r ≥ `driftThreshold` (default 0.4). The proxy still moves with human judgment.
+  - **Drift:** r < `driftThreshold`. The proxy has come apart from human judgment: "the measure may have become the target." Shown in the warning color.
+  - **Can't tell:** r is undefined because every human rating in the window is the same (or every proxy score is): with no variation on one side there's nothing to correlate. This is not evidence of drift, so the banner stays neutral ("Can't tell: ratings don't vary in this window.") and the chart doesn't shade it. Rating more runs resolves it.
+- **Not enough samples:** until `windowSize` rated samples exist, there's no verdict.
+- **Chart shading:** one window ends at each rated sample. When that window is in Drift, the span from the previous rated sample to this one is shaded. Tracking and Can't tell windows aren't shaded.
+- **Live:** saving a rating recomputes all of the above immediately.
+- **Changing "sample every"** re-marks every Nth run as sampled. Runs you've already rated stay sampled, so no rating is lost.
+
+The pure functions are in `src/lib/drift.ts` (correlation, rolling window, drift, shading) and `src/lib/seed.ts`, with tests next to them.
+
+## Keyboard
+
+Tab reaches every control. In the rating card, keys **1–5** pick a rating (ignored while typing in the note); after saving, focus moves to the next run. With the chart focused, **←/→** step through runs (**Shift** for 10 at a time) to read each run's details.
