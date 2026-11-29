@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { pearson, ratedSamples, rollingCorrelation, isDrift, currentStatus, driftSpans, nextToRate, resample } from "./drift";
+import { bannerTitle, explain } from "./statusText";
 import type { Run } from "./types";
 
 const run = (id: number, proxyScore: number, humanRating?: number, sampled = true): Run =>
@@ -96,5 +97,17 @@ describe("can't tell", () => {
   it("isn't shaded as drift", () => {
     expect(rollingCorrelation(runs, 4, 0.4).map(p => p.state)).toEqual(["tracking", "tracking", "drift", "drift", "cant-tell"]);
     expect(driftSpans(runs, 4, 0.4)).toEqual([[25, 35]]); // drift windows end at 30 and 35; the flat one ending 40 isn't shaded
+  });
+});
+
+describe("can't tell banner text", () => {
+  const s = { proxyName: "Eval pass score", sampleEvery: 5, windowSize: 4, driftThreshold: 0.4 };
+  it("neutral title, and the line says which side is flat", () => {
+    const flatRatings = currentStatus([run(5, 40, 3), run(10, 55, 3), run(15, 70, 3), run(20, 80, 3)], s);
+    const flatProxy = currentStatus([run(5, 70, 1), run(10, 70, 2), run(15, 70, 4), run(20, 70, 5)], s);
+    expect(bannerTitle(flatRatings)).toBe("Can't tell: no variation in this window.");
+    expect(bannerTitle(flatProxy)).toBe("Can't tell: no variation in this window.");
+    expect(explain(flatRatings, s, 0)).toMatch(/every human rating is the same/);
+    expect(explain(flatProxy, s, 0)).toMatch(/every Eval pass score is the same/);
   });
 });

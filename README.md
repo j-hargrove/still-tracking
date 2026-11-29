@@ -1,3 +1,5 @@
+**Live:** https://still-tracking.vercel.app
+
 # Still Tracking?
 
 *Measure what you can. Check it still tracks. Keep judgment for the rest.*
@@ -28,7 +30,7 @@ Needs Node 20.19+ (Vite 8). No backend: runs, ratings and settings are saved in 
 - **Three states**, judged on the latest window:
   - **Tracking:** r ≥ `driftThreshold` (default 0.4). The proxy still moves with human judgment.
   - **Drift:** r < `driftThreshold`. The proxy has come apart from human judgment: "the measure may have become the target." Shown in the warning color.
-  - **Can't tell:** r is undefined because every human rating in the window is the same (or every proxy score is): with no variation on one side there's nothing to correlate. This is not evidence of drift, so the banner stays neutral ("Can't tell: ratings don't vary in this window.") and the chart doesn't shade it. Rating more runs resolves it.
+  - **Can't tell:** r is undefined because every human rating in the window is the same (or every proxy score is): with no variation on one side there's nothing to correlate. This is not evidence of drift, so the banner stays neutral ("Can't tell: no variation in this window."), with a line saying which side is flat, and the chart doesn't shade it. Rating more runs resolves it.
 - **Not enough samples:** until `windowSize` rated samples exist, there's no verdict.
 - **Chart shading:** one window ends at each rated sample. When that window is in Drift, the span from the previous rated sample to this one is shaded. Tracking and Can't tell windows aren't shaded.
 - **Live:** saving a rating recomputes all of the above immediately.
